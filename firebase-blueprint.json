@@ -1,0 +1,130 @@
+{
+  "entities": {
+    "FeedbackSubmission": {
+      "title": "FeedbackSubmission",
+      "description": "Customer validation feedback submitted by prospective shoppers on the startup landing page.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Full name of the respondent."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+          "description": "Contact email address of the respondent."
+        },
+        "wouldVisit": {
+          "type": "string",
+          "enum": [
+            "Definitely Yes",
+            "Probably Yes",
+            "Maybe",
+            "Not Sure Yet"
+          ],
+          "description": "Respondent likelihood of visiting the planned physical concept store."
+        },
+        "interestedFeature": {
+          "type": "string",
+          "enum": [
+            "AI Recommendation Room",
+            "Smart Mirror Styling",
+            "Smart Trial Rooms",
+            "Budget-Friendly Collections",
+            "Personalized Fit Guidance"
+          ],
+          "description": "Planned store concept feature that interests the respondent most."
+        },
+        "suggestions": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1500,
+          "description": "Open-ended suggestions, expectations, and feedback."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated submission timestamp."
+        }
+      },
+      "required": [
+        "name",
+        "email",
+        "wouldVisit",
+        "interestedFeature",
+        "suggestions",
+        "createdAt"
+      ]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "General inquiry or investor/partnership message submitted via the Contact Us form.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Sender full name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+          "description": "Sender email address."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000,
+          "description": "Inquiry or partnership message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated submission timestamp."
+        }
+      },
+      "required": [
+        "name",
+        "email",
+        "message",
+        "createdAt"
+      ]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Server-provisioned admin role marker document.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/feedback_submissions/{feedbackId}": {
+      "schema": { "$ref": "#/entities/FeedbackSubmission" },
+      "description": "Stores validated customer feedback submissions for concept validation."
+    },
+    "/contact_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Stores contact inquiries from prospective customers, partners, and investors."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Read-only admin roster for founder portal access."
+    }
+  }
+}

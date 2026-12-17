@@ -1,0 +1,116 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared validation primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'kadarlahasini03@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() >= 5
+        && email.size() <= 160
+        && email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll([
+          'name',
+          'email',
+          'wouldVisit',
+          'interestedFeature',
+          'suggestions',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'name',
+          'email',
+          'wouldVisit',
+          'interestedFeature',
+          'suggestions',
+          'createdAt'
+        ])
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 100
+        && isValidEmail(data.email)
+        && data.wouldVisit in [
+          'Definitely Yes',
+          'Probably Yes',
+          'Maybe',
+          'Not Sure Yet'
+        ]
+        && data.interestedFeature in [
+          'AI Recommendation Room',
+          'Smart Mirror Styling',
+          'Smart Trial Rooms',
+          'Budget-Friendly Collections',
+          'Personalized Fit Guidance'
+        ]
+        && data.suggestions is string
+        && data.suggestions.size() >= 5
+        && data.suggestions.size() <= 1500
+        && data.createdAt == request.time;
+    }
+
+    function isValidContact(data) {
+      return data.keys().hasAll(['name', 'email', 'message', 'createdAt'])
+        && data.keys().hasOnly(['name', 'email', 'message', 'createdAt'])
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 100
+        && isValidEmail(data.email)
+        && data.message is string
+        && data.message.size() >= 5
+        && data.message.size() <= 2000
+        && data.createdAt == request.time;
+    }
+
+    // Customer validation feedback submissions (write-only for public visitors, read/delete by verified admin)
+    match /feedback_submissions/{feedbackId} {
+      allow create: if isValidId(feedbackId) && isValidFeedback(incoming());
+      allow get: if isValidId(feedbackId) && isAdmin();
+      allow list: if isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(feedbackId) && isAdmin();
+    }
+
+    // Contact inquiry messages (write-only for public visitors, read/delete by verified admin)
+    match /contact_messages/{messageId} {
+      allow create: if isValidId(messageId) && isValidContact(incoming());
+      allow get: if isValidId(messageId) && isAdmin();
+      allow list: if isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(messageId) && isAdmin();
+    }
+
+    // Admin roster (read-only by self or verified admin, never writable from client)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isSignedIn() && (request.auth.uid == adminId || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+  }
+}

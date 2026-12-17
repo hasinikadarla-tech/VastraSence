@@ -1,0 +1,6 @@
+{
+  "name": "VastraSense",
+  "description": "AI-powered, budget-friendly fashion retail store concept in India combining smart mirror outfit recommendations with comfortable modern trial rooms.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
